@@ -1,0 +1,6 @@
+ALTER TABLE test_reports
+    ADD COLUMN IF NOT EXISTS pre_auth_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE test_execution_results
+    ADD COLUMN IF NOT EXISTS scenario_kind VARCHAR(32) NOT NULL DEFAULT 'FUNCTIONAL',
+    ADD COLUMN IF NOT EXISTS security_level VARCHAR(32);

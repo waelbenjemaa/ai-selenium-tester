@@ -1,0 +1,91 @@
+<section class="payment-card">
+  <div class="payment-header">
+    <div>
+      <h2>Paiement en ligne — Capsil</h2>
+      <p class="subtitle">Facturation transparente à l'étape (0,50 € / step) convertie selon votre localisation.</p>
+    </div>
+
+    <div class="currency-picker">
+      <label for="currencySelect">Devise / Localisation</label>
+      <select
+        id="currencySelect"
+        [ngModel]="selectedCurrency"
+        (ngModelChange)="onCurrencySelect($event)">
+        @for (c of currencies; track c.code) {
+          <option [value]="c.code">{{ c.label }} — {{ c.countryLabel }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (quote.paymentBypassEnabled) {
+    <div class="bypass-banner">
+      <strong>Mode Développement actif :</strong> le paiement est actuellement bypassé (<code>APP_PAYMENT_BYPASS=true</code>).
+      En production (<code>APP_PAYMENT_BYPASS=false</code>), cette étape devient obligatoire.
+    </div>
+  }
+
+  <div class="invoice-box">
+    <h3>Détail du calcul</h3>
+    <div class="invoice-line">
+      <span>Coût des étapes ({{ quote.stepCount }} steps × {{ quote.unitPricePerStepConverted }} {{ quote.currency }})</span>
+      <strong>{{ quote.stepsCostConverted }} {{ quote.currency }}</strong>
+    </div>
+
+    <div class="invoice-line">
+      <span>
+        Coût tokens / prompt IA
+        @if (quote.usedPlatformFallbackKey) {
+          <em>(Option « Je n'ai pas de compte / clé API » activée)</em>
+        } @else {
+          <em>(Clé API personnelle fournie — sans surcoût)</em>
+        }
+      </span>
+      <strong>{{ quote.aiTokenCostConverted }} {{ quote.currency }}</strong>
+    </div>
+
+    <div class="invoice-meta">
+      Taux appliqué : 1 EUR = {{ quote.exchangeRateFromEur }} {{ quote.currency }} · {{ quote.calculationDetails }}
+    </div>
+
+    <div class="invoice-total">
+      <span>Total à régler</span>
+      <strong>{{ quote.totalAmountConverted }} {{ quote.currency }}</strong>
+    </div>
+  </div>
+
+  <form (ngSubmit)="onPay()" class="card-form">
+    <div class="field full">
+      <label for="cardHolder">Titulaire de la carte</label>
+      <input id="cardHolder" name="cardHolder" type="text" [(ngModel)]="cardHolder" required placeholder="Nom sur la carte" />
+    </div>
+
+    <div class="field full">
+      <label for="cardNumber">Numéro de carte</label>
+      <input id="cardNumber" name="cardNumber" type="text" [(ngModel)]="cardNumber" required />
+    </div>
+
+    <div class="field">
+      <label for="expiry">Expiration (MM/AA)</label>
+      <input id="expiry" name="expiry" type="text" [(ngModel)]="expiry" required />
+    </div>
+
+    <div class="field">
+      <label for="cvc">CVC</label>
+      <input id="cvc" name="cvc" type="text" [(ngModel)]="cvc" required maxlength="4" />
+    </div>
+
+    <div class="actions full">
+      <button type="button" class="btn-secondary" (click)="onCancel()">Retour</button>
+      <button type="submit" class="btn-pay" [disabled]="isPaying">
+        @if (isPaying) {
+          Validation du paiement...
+        } @else if (quote.paymentBypassEnabled) {
+          Simuler le paiement (Mode Dev)
+        } @else {
+          Payer {{ quote.totalAmountConverted }} {{ quote.currency }} et lancer
+        }
+      </button>
+    </div>
+  </form>
+</section>

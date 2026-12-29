@@ -1,0 +1,87 @@
+@if (!authFacade.isAuthenticated()) {
+  <app-login-screen
+    [isLoading]="authFacade.isLoading()"
+    [errorMessage]="authFacade.errorMessage()"
+    [googleClientId]="facade.billingConfig()?.googleClientId ?? ''"
+    (loginSubmitted)="onLogin($event)"
+    (registerSubmitted)="onRegister($event)"
+    (googleSubmitted)="onGoogleAuth($event)"
+  />
+} @else {
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-lockup">
+          <h1>Capsil</h1>
+          <span class="brand-by">by Logic Pill</span>
+        </div>
+        <span class="brand-desc">Scan exhaustif, Test Data IA &amp; Exécution automatisée Selenium</span>
+      </div>
+
+      <div class="topbar-actions">
+        @if (facade.billingConfig()?.paymentBypassEnabled) {
+          <span class="dev-pill">Bypass Paiement (Dev)</span>
+        }
+        <button type="button" class="btn-billing" (click)="onOpenBilling()">
+          Paiement &amp; Devis
+        </button>
+        <div class="user-badge">
+          <span>{{ authFacade.session()?.fullName }}</span>
+          <small>{{ authFacade.session()?.authProvider }}</small>
+        </div>
+        <button type="button" class="btn-logout" (click)="onLogout()">Déconnexion</button>
+      </div>
+    </header>
+
+    <main class="content">
+      @if (facade.errorMessage(); as error) {
+        <div class="alert-error" role="alert">
+          <strong>Erreur :</strong> {{ error }}
+        </div>
+      }
+
+      @if (facade.successNotice(); as notice) {
+        <div class="alert-success" role="status">
+          {{ notice }}
+        </div>
+      }
+
+      @if (facade.showPaymentView() && facade.currentQuote(); as quote) {
+        <app-payment-page
+          [quote]="quote"
+          [selectedCurrency]="facade.activeCurrency()"
+          [isPaying]="facade.isPaying()"
+          (currencyChanged)="onCurrencyChanged($event)"
+          (paymentConfirmed)="onPaymentConfirmed($event)"
+          (cancelled)="onPaymentCancelled()"
+        />
+      }
+
+      <app-ai-launch-form
+        [isLoading]="facade.isGenerating()"
+        [quotaUsage]="facade.quotaUsage()"
+        (submitted)="onSubmitCampaign($event)"
+      />
+
+      @if (facade.campaign(); as campaign) {
+        <app-scenarios-tree
+          [campaign]="campaign"
+          [isExecuting]="facade.isExecuting()"
+          [datasetsByScenario]="facade.datasetsByScenario()"
+          [generatingDataForScenarioId]="facade.generatingDataForScenarioId()"
+          [applyingDataForScenarioId]="facade.applyingDataForScenarioId()"
+          (generateRandomData)="onGenerateRandomData($event)"
+          (applyDataset)="onApplyDataset($event)"
+          (runTests)="onRunSelenium($event)"
+        />
+      }
+
+      <app-execution-results-table
+        [status]="facade.executionStatus()"
+        [report]="facade.report()"
+        [isExporting]="facade.isExporting()"
+        (exportRequested)="onExportReport($event)"
+      />
+    </main>
+  </div>
+}

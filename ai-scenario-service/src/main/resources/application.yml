@@ -1,0 +1,58 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ai-scenario-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ai_scenario_db}
+    username: ${SPRING_DATASOURCE_USERNAME:qa_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:qa_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+platform:
+  security:
+    crypto:
+      master-key-base64: ${PLATFORM_SECRETS_MASTER_KEY:}
+      fail-fast-on-startup: ${PLATFORM_SECRETS_FAIL_FAST:true}
+      require-encrypted: ${PLATFORM_SECRETS_REQUIRE_ENCRYPTED:false}
+  llm:
+    fallback-keys:
+      gemini: ${PLATFORM_FALLBACK_GEMINI_KEY:${DEFAULT_AI_API_KEY:}}
+      openai: ${PLATFORM_FALLBACK_OPENAI_KEY:${DEFAULT_AI_API_KEY:}}
+      anthropic: ${PLATFORM_FALLBACK_ANTHROPIC_KEY:${DEFAULT_AI_API_KEY:}}
+    gemini-base-url: ${GEMINI_API_BASE_URL:https://generativelanguage.googleapis.com}
+    gemini-api-version: ${GEMINI_API_VERSION:v1beta}
+    openai-base-url: ${OPENAI_API_BASE_URL:https://api.openai.com}
+    anthropic-base-url: ${ANTHROPIC_API_BASE_URL:https://api.anthropic.com}
+    anthropic-version: ${ANTHROPIC_API_VERSION:2023-06-01}
+    min-scenarios-per-feature: ${PLATFORM_LLM_MIN_SCENARIOS_PER_FEATURE:4}
+    default-models:
+      gemini: ${PLATFORM_LLM_DEFAULT_GEMINI_MODEL:gemini-3.8-flash}
+      openai: ${PLATFORM_LLM_DEFAULT_OPENAI_MODEL:gpt-4o-mini}
+      anthropic: ${PLATFORM_LLM_DEFAULT_ANTHROPIC_MODEL:claude-sonnet-4-5}
+  crawler:
+    selenium-remote-url: ${SELENIUM_REMOTE_URL:}
+    max-pages: ${PLATFORM_CRAWLER_MAX_PAGES:10}
+    max-tabs-per-page: ${PLATFORM_CRAWLER_MAX_TABS:15}
+    page-load-timeout-seconds: 20
+  quota:
+    default-monthly-token-limit: ${PLATFORM_DEFAULT_MONTHLY_TOKEN_LIMIT:250000}
+    estimated-tokens-per-generation: ${PLATFORM_ESTIMATED_TOKENS_PER_GEN:12000}
+    estimated-tokens-per-random-data: ${PLATFORM_ESTIMATED_TOKENS_RANDOM_DATA:3000}
+  billing:
+    payment-bypass-enabled: ${APP_PAYMENT_BYPASS:true}
+    price-per-step-eur: ${BILLING_PRICE_PER_STEP_EUR:0.50}
+    default-estimated-steps-per-campaign: ${BILLING_DEFAULT_ESTIMATED_STEPS:20}
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+  clients:
+    quota-service-base-url: ${PLATFORM_CLIENTS_QUOTA_SERVICE_BASE_URL:http://localhost:8082}
+  kafka:
+    topics:
+      llm-usage: ${PLATFORM_KAFKA_TOPICS_LLM_USAGE:qa.llm.usage.events}

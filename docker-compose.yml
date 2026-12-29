@@ -1,0 +1,138 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qa-postgres
+    environment:
+      POSTGRES_USER: qa_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa_user -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - qa-net
+
+  selenium-chrome:
+    image: selenium/standalone-chrome:4.25.0
+    container_name: qa-selenium-chrome
+    shm_size: 2gb
+    ports:
+      - "4444:4444"
+      - "7900:7900"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4444/wd/hub/status | grep -q '\"ready\": true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - qa-net
+
+  ai-scenario-service:
+    build:
+      context: ./ai-scenario-service
+      dockerfile: Dockerfile
+    container_name: qa-ai-scenario-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      selenium-chrome:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ai_scenario_db
+      SPRING_DATASOURCE_USERNAME: qa_user
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      SELENIUM_REMOTE_URL: http://selenium-chrome:4444/wd/hub
+      PLATFORM_CRAWLER_MAX_PAGES: ${PLATFORM_CRAWLER_MAX_PAGES:-10}
+      PLATFORM_CRAWLER_MAX_TABS: ${PLATFORM_CRAWLER_MAX_TABS:-15}
+      DEFAULT_AI_API_KEY: ${DEFAULT_AI_API_KEY:-}
+      PLATFORM_SECRETS_MASTER_KEY: ${PLATFORM_SECRETS_MASTER_KEY:-}
+      PLATFORM_SECRETS_FAIL_FAST: ${PLATFORM_SECRETS_FAIL_FAST:-true}
+      PLATFORM_SECRETS_REQUIRE_ENCRYPTED: ${PLATFORM_SECRETS_REQUIRE_ENCRYPTED:-false}
+      PLATFORM_FALLBACK_GEMINI_KEY: ${PLATFORM_FALLBACK_GEMINI_KEY:-}
+      PLATFORM_FALLBACK_OPENAI_KEY: ${PLATFORM_FALLBACK_OPENAI_KEY:-}
+      PLATFORM_FALLBACK_ANTHROPIC_KEY: ${PLATFORM_FALLBACK_ANTHROPIC_KEY:-}
+      PLATFORM_LLM_DEFAULT_GEMINI_MODEL: ${PLATFORM_LLM_DEFAULT_GEMINI_MODEL:-gemini-3.8-flash}
+      PLATFORM_LLM_DEFAULT_OPENAI_MODEL: ${PLATFORM_LLM_DEFAULT_OPENAI_MODEL:-gpt-4o-mini}
+      PLATFORM_LLM_DEFAULT_ANTHROPIC_MODEL: ${PLATFORM_LLM_DEFAULT_ANTHROPIC_MODEL:-claude-sonnet-4-5}
+      PLATFORM_LLM_MIN_SCENARIOS_PER_FEATURE: ${PLATFORM_LLM_MIN_SCENARIOS_PER_FEATURE:-4}
+      GEMINI_API_BASE_URL: ${GEMINI_API_BASE_URL:-https://generativelanguage.googleapis.com}
+      GEMINI_API_VERSION: ${GEMINI_API_VERSION:-v1beta}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com}
+      ANTHROPIC_API_BASE_URL: ${ANTHROPIC_API_BASE_URL:-https://api.anthropic.com}
+      ANTHROPIC_API_VERSION: ${ANTHROPIC_API_VERSION:-2023-06-01}
+      PLATFORM_DEFAULT_MONTHLY_TOKEN_LIMIT: ${PLATFORM_DEFAULT_MONTHLY_TOKEN_LIMIT:-250000}
+      PLATFORM_ESTIMATED_TOKENS_PER_GEN: ${PLATFORM_ESTIMATED_TOKENS_PER_GEN:-12000}
+      PLATFORM_ESTIMATED_TOKENS_RANDOM_DATA: ${PLATFORM_ESTIMATED_TOKENS_RANDOM_DATA:-3000}
+      APP_PAYMENT_BYPASS: ${APP_PAYMENT_BYPASS:-true}
+      BILLING_PRICE_PER_STEP_EUR: ${BILLING_PRICE_PER_STEP_EUR:-0.50}
+      BILLING_DEFAULT_ESTIMATED_STEPS: ${BILLING_DEFAULT_ESTIMATED_STEPS:-20}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - qa-net
+
+  selenium-runner-service:
+    build:
+      context: ./selenium-runner-service
+      dockerfile: Dockerfile
+    container_name: qa-selenium-runner-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      selenium-chrome:
+        condition: service_healthy
+      ai-scenario-service:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/selenium_runner_db
+      SPRING_DATASOURCE_USERNAME: qa_user
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      SCENARIO_SERVICE_BASE_URL: http://ai-scenario-service:8081
+      APP_PAYMENT_BYPASS: ${APP_PAYMENT_BYPASS:-true}
+      SELENIUM_REMOTE_URL: http://selenium-chrome:4444/wd/hub
+      SELENIUM_IMPLICIT_WAIT_SECONDS: 5
+      SELENIUM_EXPLICIT_WAIT_SECONDS: 12
+      SELENIUM_PAGE_LOAD_TIMEOUT_SECONDS: 25
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - qa-net
+
+  qa-platform-frontend:
+    build:
+      context: ./qa-platform-frontend
+      dockerfile: Dockerfile
+    container_name: qa-platform-frontend
+    depends_on:
+      ai-scenario-service:
+        condition: service_healthy
+      selenium-runner-service:
+        condition: service_healthy
+    ports:
+      - "4200:80"
+    networks:
+      - qa-net
+
+volumes:
+  postgres_data:
+
+networks:
+  qa-net:
+    driver: bridge

@@ -1,0 +1,112 @@
+@if (report || status) {
+  <section class="card">
+    <div class="header-row">
+      <div>
+        <h2>3. Exécution Selenium & Rapport de test</h2>
+        @if (status) {
+          <p class="status-line">
+            Statut global : <strong>{{ status.status }}</strong> ·
+            Progression : {{ status.completedTests }} / {{ status.totalTests }} tests ·
+            Durée cumulée : {{ status.totalDurationMs }} ms
+          </p>
+        }
+      </div>
+
+      @if (report && report.status === 'COMPLETED') {
+        <div class="export-buttons">
+          <button
+            type="button"
+            class="btn-export"
+            [disabled]="isExporting"
+            (click)="onExport('JSON')">
+            Exporter en JSON
+          </button>
+          <button
+            type="button"
+            class="btn-export csv"
+            [disabled]="isExporting"
+            (click)="onExport('CSV')">
+            Exporter en CSV
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (report) {
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <span class="kpi-label">Total</span>
+          <strong>{{ report.kpis.totalTests }}</strong>
+        </div>
+        <div class="kpi-box success">
+          <span class="kpi-label">SUCCESS</span>
+          <strong>{{ report.kpis.successCount }}</strong>
+        </div>
+        <div class="kpi-box failed">
+          <span class="kpi-label">FAILED</span>
+          <strong>{{ report.kpis.failedCount }}</strong>
+        </div>
+        <div class="kpi-box error">
+          <span class="kpi-label">ERROR</span>
+          <strong>{{ report.kpis.errorCount }}</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Taux de réussite</span>
+          <strong>{{ report.kpis.passRatePercent }}%</strong>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Page / Fonctionnalité</th>
+              <th>Scénario</th>
+              <th>Input</th>
+              <th>Output attendu / obtenu</th>
+              <th>Durée</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of report.results; track item.id) {
+              <tr>
+                <td>
+                  <div class="cell-title">{{ item.pageTitle }}</div>
+                  <div class="cell-sub">{{ item.featureName }}</div>
+                </td>
+                <td>
+                  <span class="code">{{ item.scenarioCode }}</span>
+                  <div class="cell-title">{{ item.scenarioTitle }}</div>
+                </td>
+                <td class="mono-cell">{{ formatInputs(item.inputs) }}</td>
+                <td>
+                  <div class="cell-sub"><strong>Attendu :</strong> {{ item.expectedOutput }}</div>
+                  <div class="cell-output"><strong>Obtenu :</strong> {{ item.actualOutput }}</div>
+                  <details class="logs-details">
+                    <summary>Logs Selenium ({{ item.logs.length }})</summary>
+                    <pre>{{ item.logs.join('\n') }}</pre>
+                  </details>
+                </td>
+                <td>{{ item.durationMs }} ms</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.success]="item.status === 'SUCCESS'"
+                    [class.failed]="item.status === 'FAILED'"
+                    [class.error]="item.status === 'ERROR'">
+                    {{ item.status }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-row">Exécution Selenium en cours, en attente du premier résultat...</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

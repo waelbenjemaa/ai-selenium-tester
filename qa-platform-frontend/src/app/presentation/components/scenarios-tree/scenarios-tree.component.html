@@ -1,0 +1,191 @@
+<section class="card">
+  <div class="toolbar">
+    <div>
+      <h2>2. Scénarios générés par page et par fonctionnalité ({{ totalScenariosCount }} scénarios)</h2>
+      <p class="meta">
+        Cible : <strong>{{ campaign.targetUrl }}</strong> ·
+        Modèle : <strong>{{ campaign.aiProvider }} / {{ campaign.modelName }}</strong> ·
+        Pages : <strong>{{ campaign.pages.length }}</strong> ·
+        Clé utilisée :
+        <span class="badge-key" [class.fallback]="campaign.usedPlatformFallbackKey">
+          {{ campaign.usedPlatformFallbackKey ? 'Clé de secours plateforme' : 'Clé personnelle' }}
+        </span>
+      </p>
+    </div>
+
+    <div class="runner-controls">
+      <select [(ngModel)]="selectedBrowser" aria-label="Navigateur Selenium">
+        <option value="CHROME">Google Chrome</option>
+        <option value="FIREFOX">Mozilla Firefox</option>
+      </select>
+
+      <label class="headless-toggle">
+        <input type="checkbox" [(ngModel)]="headless" />
+        <span>Mode Headless</span>
+      </label>
+
+      <button type="button" class="btn-run" [disabled]="isExecuting" (click)="triggerExecution()">
+        @if (isExecuting) {
+          Exécution Selenium en cours...
+        } @else if (selectedIds().size > 0) {
+          Exécuter la sélection ({{ selectedIds().size }})
+        } @else {
+          Exécuter tous les scénarios avec Selenium
+        }
+      </button>
+    </div>
+  </div>
+
+  <div class="pages-list">
+    @for (page of campaign.pages; track page.id) {
+      <div class="page-block">
+        <div class="page-header">
+          <div>
+            <h3>{{ page.pageTitle }}</h3>
+            <span class="page-url">{{ page.pageUrl }}</span>
+          </div>
+          <span class="path-chip">{{ page.pagePath }}</span>
+        </div>
+
+        @for (feature of page.features; track feature.id) {
+          <div class="feature-block">
+            <div class="feature-header">
+              <h4>{{ feature.name }}</h4>
+              <span class="priority-badge">{{ feature.priority }}</span>
+            </div>
+            @if (feature.description) {
+              <p class="feature-desc">{{ feature.description }}</p>
+            }
+
+            <div class="scenarios-grid">
+              @for (scenario of feature.scenarios; track scenario.id) {
+                <article class="scenario-card">
+                  <div class="scenario-top">
+                    <label class="scenario-check">
+                      <input
+                        type="checkbox"
+                        [checked]="isSelected(scenario.id)"
+                        (change)="toggleScenarioSelection(scenario.id)"
+                      />
+                      <span class="code">{{ scenario.code }}</span>
+                      <strong>{{ scenario.title }}</strong>
+                    </label>
+                    <span class="type-pill">{{ scenario.testType }}</span>
+                  </div>
+
+                  <p class="expected">
+                    <strong>Résultat attendu :</strong> {{ scenario.expectedResult }}
+                  </p>
+
+                  @if (getEditableSteps(scenario).length > 0) {
+                    <div class="testdata-panel">
+                      <div class="testdata-header">
+                        <strong>Jeu de données (Test Data)</strong>
+                        <div class="testdata-actions">
+                          <button
+                            type="button"
+                            class="btn-ai-random"
+                            [disabled]="generatingDataForScenarioId === scenario.id"
+                            (click)="onGenerateRandomAi(scenario.id)">
+                            @if (generatingDataForScenarioId === scenario.id) {
+                              Génération IA en cours...
+                            } @else {
+                              Random (généré par IA)
+                            }
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-insert-data"
+                            [disabled]="applyingDataForScenarioId === scenario.id"
+                            (click)="onInsertDataset(scenario)">
+                            @if (applyingDataForScenarioId === scenario.id) {
+                              Insertion...
+                            } @else {
+                              Insérer le jeu de données
+                            }
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="testdata-fields">
+                        @for (step of getEditableSteps(scenario); track step.stepOrder) {
+                          <div class="testdata-row">
+                            <label [for]="'td-' + scenario.id + '-' + step.stepOrder">
+                              <code>Step {{ step.stepOrder }} · {{ step.actionType }}</code>
+                              <span>{{ step.locatorValue || 'URL cible' }}</span>
+                            </label>
+                            <input
+                              [id]="'td-' + scenario.id + '-' + step.stepOrder"
+                              type="text"
+                              [ngModel]="getStepInputValue(scenario.id, step)"
+                              (ngModelChange)="onStepInputChange(scenario.id, step.stepOrder, $event)"
+                            />
+                          </div>
+                        }
+                      </div>
+
+                      @if (getDatasetsForScenario(scenario.id).length > 0) {
+                        <div class="ai-datasets-list">
+                          <span class="ai-datasets-title">Jeux proposés par l'IA (cliquez pour insérer) :</span>
+                          <div class="ai-datasets-grid">
+                            @for (ds of getDatasetsForScenario(scenario.id); track ds.datasetName + '-' + $index) {
+                              <div class="ai-dataset-card">
+                                <div class="ai-dataset-top">
+                                  <span
+                                    class="cat-badge"
+                                    [class.valid]="ds.category === 'VALID'"
+                                    [class.boundary]="ds.category === 'BOUNDARY'"
+                                    [class.invalid]="ds.category === 'INVALID'">
+                                    {{ ds.category }}
+                                  </span>
+                                  <strong>{{ ds.datasetName }}</strong>
+                                </div>
+                                <p class="ai-dataset-desc">{{ ds.description || ds.expectedOutcome }}</p>
+                                <ul class="ai-dataset-values">
+                                  @for (inp of ds.stepInputs; track inp.stepOrder) {
+                                    <li>Step {{ inp.stepOrder }} ({{ inp.locatorValue }}): <code>{{ inp.inputData || '""' }}</code></li>
+                                  }
+                                </ul>
+                                <button
+                                  type="button"
+                                  class="btn-apply-one"
+                                  [disabled]="applyingDataForScenarioId === scenario.id"
+                                  (click)="onInsertGeneratedDataset(scenario, ds)">
+                                  Insérer ce jeu
+                                </button>
+                              </div>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  <details>
+                    <summary>Voir les {{ scenario.steps.length }} étapes Selenium</summary>
+                    <ol class="steps-list">
+                      @for (step of scenario.steps; track step.stepOrder) {
+                        <li>
+                          <code>{{ step.actionType }}</code>
+                          @if (step.locatorValue) {
+                            <span>sur <code>{{ step.locatorStrategy }}={{ step.locatorValue }}</code></span>
+                          }
+                          @if (step.inputData) {
+                            <span>avec input <em>"{{ step.inputData }}"</em></span>
+                          }
+                          @if (step.expectedOutput) {
+                            <span>→ {{ step.expectedOutput }}</span>
+                          }
+                        </li>
+                      }
+                    </ol>
+                  </details>
+                </article>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

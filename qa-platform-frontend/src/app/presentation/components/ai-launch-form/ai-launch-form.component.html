@@ -1,0 +1,88 @@
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2>1. Configuration de l'analyse IA</h2>
+      <p class="subtitle">Saisissez l'URL de votre application cible et choisissez votre moteur d'IA.</p>
+    </div>
+
+    @if (quotaUsage) {
+      <div class="quota-pill" title="Quota mensuel de la clé API de secours">
+        <span class="quota-label">Quota secours ({{ quotaUsage.billingPeriod }})</span>
+        <strong>{{ quotaUsage.remainingTokens | number }} / {{ quotaUsage.monthlyTokenLimit | number }} tokens</strong>
+      </div>
+    }
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-grid">
+    <div class="field full-width">
+      <label for="targetUrl">URL du site ou de l'application web cible *</label>
+      <input
+        id="targetUrl"
+        type="url"
+        formControlName="targetUrl"
+        placeholder="https://mon-application.exemple.com"
+      />
+      @if (form.controls.targetUrl.touched && form.controls.targetUrl.invalid) {
+        <span class="field-error">Veuillez saisir une URL valide commençant par http:// ou https://</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="modelSelect">Modèle d'IA *</label>
+      <select id="modelSelect" formControlName="selectedModelIndex">
+        @for (opt of modelOptions; track opt.provider + '-' + opt.modelName; let i = $index) {
+          <option [value]="i">{{ opt.label }} ({{ opt.provider }})</option>
+        }
+      </select>
+    </div>
+
+    @if (!isFallbackSelected) {
+      <div class="field">
+        <label for="userApiKey">Votre clé API personnelle *</label>
+        <div class="secret-input">
+          <input
+            id="userApiKey"
+            [type]="showApiKey() ? 'text' : 'password'"
+            formControlName="userApiKey"
+            placeholder="Collez votre clé API (jamais stockée en base)"
+            autocomplete="off"
+          />
+          <button type="button" class="btn-ghost" (click)="toggleApiKeyVisibility()">
+            {{ showApiKey() ? 'Masquer' : 'Afficher' }}
+          </button>
+        </div>
+        @if (form.controls.userApiKey.touched && form.controls.userApiKey.invalid) {
+          <span class="field-error">La clé API est requise, sauf si vous utilisez la clé de secours.</span>
+        }
+      </div>
+    }
+
+    <div class="field full-width checkbox-box">
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          formControlName="usePlatformFallbackKey"
+          (change)="onFallbackToggle()"
+        />
+        <span>Je n'ai pas de compte / de clé API pour ce modèle IA</span>
+      </label>
+
+      @if (isFallbackSelected) {
+        <p class="fallback-notice">
+          La requête basculera côté serveur sur la clé API de secours de la plateforme.
+          Aucune clé ne transite par le navigateur et la consommation est tracée sur votre projet.
+        </p>
+      }
+    </div>
+
+    <div class="actions full-width">
+      <button type="submit" class="btn-primary" [disabled]="form.invalid || isLoading">
+        @if (isLoading) {
+          Analyse et génération des scénarios par l'IA...
+        } @else {
+          Analyser l'URL et générer les scénarios
+        }
+      </button>
+    </div>
+  </form>
+</section>

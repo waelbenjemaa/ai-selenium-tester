@@ -1,0 +1,31 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: selenium-runner-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/selenium_runner_db}
+    username: ${SPRING_DATASOURCE_USERNAME:qa_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:qa_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+platform:
+  clients:
+    scenario-service-base-url: ${SCENARIO_SERVICE_BASE_URL:http://localhost:8081}
+  billing:
+    payment-bypass-enabled: ${APP_PAYMENT_BYPASS:true}
+  selenium:
+    remote-url: ${SELENIUM_REMOTE_URL:}
+    implicit-wait-seconds: ${SELENIUM_IMPLICIT_WAIT_SECONDS:5}
+    explicit-wait-seconds: ${SELENIUM_EXPLICIT_WAIT_SECONDS:12}
+    page-load-timeout-seconds: ${SELENIUM_PAGE_LOAD_TIMEOUT_SECONDS:25}
+  kafka:
+    topics:
+      execution-completed: ${PLATFORM_KAFKA_TOPICS_EXECUTION_COMPLETED:qa.execution.completed.events}

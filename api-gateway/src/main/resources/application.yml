@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            exposedHeaders:
+              - Content-Disposition
+
+gateway:
+  security:
+    jwt-secret: ${JWT_SECRET:change-this-256-bit-secret-key-for-hs256-jwt-signing-in-production-env}
+    allow-dev-header: ${GATEWAY_ALLOW_DEV_HEADER:true}
+  routes:
+    ai-scenario-url: ${AI_SCENARIO_URL:http://localhost:8081}
+    quota-billing-url: ${QUOTA_BILLING_URL:http://localhost:8082}
+    selenium-runner-url: ${SELENIUM_RUNNER_URL:http://localhost:8083}
+    reporting-url: ${REPORTING_URL:http://localhost:8084}
