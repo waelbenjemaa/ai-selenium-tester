@@ -660,5 +660,9 @@ GitHub: [@waelbenjemaa](https://github.com/waelbenjemaa)
 
 ## License
 
-No license has currently been specified for this repository.
+This project is proprietary software. All rights are reserved by the copyright holder.
+
+See the [LICENSE](LICENSE) file for details.
+
+No permission is granted to use, copy, modify, or distribute this software without prior written authorization.
 
